@@ -27,6 +27,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('Board', () => {
+  test('message is hidden at the start', async ({ page }) => {
+    await expect(page.locator('.message-container')).toBeHidden();
+  });
+
   test('has 9 empty cells', async ({ page }) => {
     const cells = page.locator(CELL);
     await expect(cells).toHaveCount(9);
@@ -71,14 +75,14 @@ test.describe('Winning', () => {
     test(`X wins with cells ${line.join('-')}`, async ({ page }) => {
       const others = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(i => !line.includes(i));
       await play(page, [line[0], others[0], line[1], others[1], line[2]]);
-      await expect(page.locator(MESSAGE)).toContainText('X');
+      await expect(page.locator(MESSAGE)).toHaveText('Congratulations ,Winner is X');
     });
   }
 
   test('O can win', async ({ page }) => {
     // X: 0,1,5  O: 3,4,5 is blocked, so use X: 0,1,8 and O: 3,4,5
     await play(page, [0, 3, 1, 4, 8, 5]);
-    await expect(page.locator(MESSAGE)).toContainText('O');
+    await expect(page.locator(MESSAGE)).toHaveText('Congratulations ,Winner is O');
   });
 
   test('no moves allowed after a win', async ({ page }) => {
@@ -90,8 +94,13 @@ test.describe('Winning', () => {
 
 test.describe('Draw', () => {
   test('full board with no winner shows draw', async ({ page }) => {
-    await play(page, [0, 2, 1, 3, 5, 4, 6, 7, 8]);
-    await expect(page.locator(MESSAGE)).toContainText(/draw/i);
+    await play(page, [0, 1, 2, 4, 3, 5, 7, 6, 8]);
+    await expect(page.locator(MESSAGE)).toHaveText('Game is a draw!');
+
+    const cells = page.locator(CELL);
+    for (let i = 0; i < 9; i++) {
+      await expect(cells.nth(i)).toBeDisabled();
+    }
   });
 
   test('win on the 9th move is a win, not a draw', async ({ page }) => {
@@ -103,6 +112,21 @@ test.describe('Draw', () => {
 });
 
 test.describe('Reset', () => {
+  test('New Game clears the board and hides the message after a win', async ({ page }) => {
+    await play(page, [0, 3, 1, 4, 2]);
+    await expect(page.locator(NEWGAME)).toBeVisible();
+
+    await page.locator(NEWGAME).click();
+
+    const cells = page.locator(CELL);
+    await expect(cells).toHaveCount(9);
+    for (let i = 0; i < 9; i++) {
+      await expect(cells.nth(i)).toHaveText('');
+      await expect(cells.nth(i)).toBeEnabled();
+    }
+    await expect(page.locator('.message-container')).toBeHidden();
+  });
+
   test('clears the board', async ({ page }) => {
     await play(page, [0, 1]);
     await page.locator(RESET).click();

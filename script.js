@@ -61,7 +61,7 @@ const enableBoxes = ()=>{
 
 
 const showwinner  = (winner)=>{
-    message.innerText = `Congradulations ,Winner is ${winner}`;
+    message.innerText = `Congratulations ,Winner is ${winner}`;
     messagecontainer.classList.remove('hide');
     disableBoxes();
 };  
